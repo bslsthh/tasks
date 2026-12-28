@@ -79,7 +79,7 @@
     board: svg('<path d="M5 20v-7M12 20V5M19 20v-10"/>'),
     activity: svg('<path d="M3 12h4l3-7 4 14 3-7h4"/>'),
     tracker: svg('<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>'),
-    agents: svg('<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9.5 13h.01M14.5 13h.01M3 13v2M21 13v2"/>'),
+
     habits: svg('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'),
     team: svg('<circle class="f" cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c2.1.8 3.5 2.8 3.5 5.6"/>'),
     cal: svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
@@ -592,75 +592,6 @@
   });
   window.addEventListener('pagehide', function () { actSend(true); });
 
-  var AG_CSS = '<style>.ag-who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:8px 0 6px}' +
-    '.ag-b{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;min-height:88px;border-radius:12px;border:0;background:none;padding:4px 0;font:inherit;font-size:12px;color:var(--mute);cursor:pointer}' +
-    '.ag-b span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ag-b .av{width:44px;height:44px;font-size:17px}.ag-b.on{color:var(--ink);font-weight:700;background:var(--card)}.ag-b.on .av{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}' +
-    '.ag-b i{font-style:normal;font-size:11px;line-height:1}.ag-b .w{color:var(--red);font-weight:700}' +
-    '.ag-row{display:block;padding:12px 16px;border-bottom:1px solid var(--line)}.list .ag-row:last-child{border-bottom:0}' +
-    '.ag-row .t{font-size:16px;line-height:1.3;overflow-wrap:anywhere}.ag-row .m{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}' +
-    '.ag-st{font-size:12px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--soft);color:var(--ink)}.ag-st.waiting{background:var(--ink);color:var(--card)}' +
-    '.ag-ok{color:#2e7d4f}.ag-bad{color:var(--red)}.ag-why{font-size:13px;margin-top:4px;overflow-wrap:anywhere}' +
-    '.ag-act{display:flex;gap:8px;margin-top:8px}.ag-act a,.ag-act button{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer}' +
-    '.ag-lane{display:flex;align-items:center;gap:12px;padding:8px 4px 0}.ag-lane h2{margin:0;font-size:20px;flex:1}' +
-    '.ag-lane button{min-height:44px;border:0;background:none;color:var(--mute);font:inherit;font-size:14px;cursor:pointer}</style>';
-  function agTime(sec) {
-    if (sec == null) return '';
-    var m = Math.round(sec / 60);
-    if (m < 60) return m + ' min';
-    var h = Math.floor(m / 60);
-    return h < 48 ? h + ' h ' + (m % 60) + ' min' : Math.floor(h / 24) + ' days ' + (h % 24) + ' h';
-  }
-  function agAv(l) {
-    var ph = l.photo && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(l.photo) ? l.photo : null;
-    return '<span class="av' + (ph ? ' ph' : '') + '"' + (ph ? ' style="background-image:url(' + ph + ')"' : '') + '>' + (ph ? '' : esc(initial(l.name))) + '</span>';
-  }
-  function agRow(t, lane, owner) {
-    var m = '<span class="ag-st ' + t.status + '">' + esc(t.label) + '</span>' + (lane ? '<span>' + esc(lane) + '</span>' : '') + (t.project ? '<span>' + esc(t.project) + '</span>' : '');
-    if (t.elapsed_s != null) m += '<span>' + esc(agTime(t.elapsed_s)) + ' elapsed, not effort</span>';
-    if (t.waited_s) m += '<span>waited for you: ' + esc(agTime(t.waited_s)) + '</span>';
-    var why = '';
-    if (t.check === 'ok') why = '<div class="ag-why ag-ok">checked ✓ (' + esc(t.check_reason || 'link works') + ')</div>';
-    else if (t.check === 'fail' && t.status !== 'done') why = '<div class="ag-why ag-bad">check failed: ' + esc(t.check_reason || '') + '</div>';
-    if (t.note && t.status !== 'done') why += '<div class="ag-why">' + esc(t.note) + '</div>';
-    var acts = '';
-    if (t.proof) acts += /^https?:\/\//.test(t.proof) ? '<a href="' + esc(t.proof) + '" target="_blank" rel="noopener noreferrer">Proof</a>' : '<button type="button" data-act="agproof" data-proof="' + esc(t.proof) + '">Proof</button>';
-    if (owner && t.status !== 'todo' && !(t.status === 'doing' && !t.note)) acts += '<button type="button" data-act="agback" data-id="' + esc(t.id) + '">Back to Doing</button>';
-    return '<div class="ag-row" data-agid="' + esc(t.id) + '"><div class="t">' + esc(t.title) + '</div><div class="m">' + m + '</div>' + why + (acts ? '<div class="ag-act">' + acts + '</div>' : '') + '</div>';
-  }
-  function loadAgents() {
-    if (!BE.agents) return Promise.resolve();
-    return BE.agents().then(function (d) { S.ag = d; S.agErr = null; if (S.view === 'agents') render(); },
-      function (e) { S.agErr = e.message; if (S.view === 'agents') render(); });
-  }
-  function viewAgents() {
-    var h = AG_CSS + (phone() ? '<div class="hd sm"><a class="back" data-go="more">‹ More</a><h1>Agents</h1><div class="sub">AI team members. The whole team sees this.</div></div>'
-                            : '<h1>Agents</h1><div class="sub">AI team members. The whole team sees this.</div><div style="height:10px"></div>');
-    var d = S.ag;
-    if (!d) return h + '<div class="note">' + (S.agErr ? esc(S.agErr) : 'Opening...') + '</div>';
-    if (!d.lanes.length) return h + '<div class="note">No agents yet.</div>';
-    var aip = d.owner ? S.st.projects.filter(isAiProj) : [];
-    if (aip.length) h += sec('AI projects', String(aip.length)) + '<div class="list proj">' + aip.map(function (pr) {
-      var open = S.st.tasks.filter(function (t) { return t.brand === pr.name && !t.done; }).length;
-      return '<div class="row" data-act="openproj" data-name="' + esc(pr.name) + '" role="button" tabindex="0"><div class="g"><div class="t">' + esc(pr.name) + '</div></div><span class="cnt">' + open + '</span></div>';
-    }).join('') + '</div>';
-    var wait = [];
-    d.lanes.forEach(function (l) { l.tasks.forEach(function (t) { if (t.status === 'waiting') wait.push([t, l.name]); }); });
-    if (wait.length) h += sec('Waiting for you (' + wait.length + ')', '') + '<div class="list">' + wait.map(function (x) { return agRow(x[0], x[1], d.owner); }).join('') + '</div>';
-    var cur = d.lanes.filter(function (l) { return l.person === S.agOn; })[0] || d.lanes[0];
-    S.agOn = cur.person;
-    h += '<div class="ag-who" role="tablist" aria-label="Agents">' + d.lanes.map(function (l) {
-      var w = l.tasks.filter(function (t) { return t.status === 'waiting'; }).length, on = l === cur;
-      return '<button type="button" role="tab" class="ag-b' + (on ? ' on' : '') + '" data-act="agpick" data-p="' + esc(l.person) + '" aria-selected="' + on + '">' + agAv(l) +
-        '<span>' + esc(l.name) + '</span>' + (w ? '<i class="w">' + w + ' waiting</i>' : '<i>' + l.tasks.filter(function (t) { return t.status !== 'done'; }).length + ' open</i>') + '</button>';
-    }).join('') + '</div>';
-    h += '<div class="ag-lane">' + agAv(cur) + '<h2>' + esc(cur.name) + '</h2>' + (d.owner ? '<button type="button" data-act="agphoto" data-p="' + esc(cur.person) + '">Set photo</button>' : '') + '</div>';
-    [['doing', 'Doing'], ['waiting', 'Waiting for you'], ['todo', 'To do'], ['done', 'Done (last 7 days)']].forEach(function (g) {
-      var ts = cur.tasks.filter(function (t) { return t.status === g[0]; });
-      h += sec(g[1], ts.length ? String(ts.length) : '') + (ts.length ? '<div class="list">' + ts.map(function (t) { return agRow(t, '', d.owner); }).join('') + '</div>' : '<div class="tip">Nothing here.</div>');
-    });
-    return h + '<div class="inv">Time is elapsed, not effort. A check proves the proof link works, not that the work is good.</div>';
-  }
-
   var HAB_CSS = '<style>.hab-top{padding:calc(env(safe-area-inset-top) + 12px) 20px 6px;display:flex;align-items:center;gap:10px}.hab-top h1{margin:0}.hab-top .back{font-size:15px;color:var(--mute)}' +
     '.hab-g{display:grid;grid-template-columns:minmax(82px,1fr) repeat(7,minmax(0,44px));background:var(--card);margin-top:8px}' +
     '.hab-h{height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--mute);line-height:1.25}' +
@@ -772,12 +703,12 @@
     };
     var q = S.mq && habOn() ? '<button class="mq" data-act="mquote" aria-label="Next quote"><q>' + esc(S.mq.text) + '</q><span>— ' + esc(S.mq.author) + '</span></button>' : '';
     return '<div class="mpage"><div class="mtop">' + themeBtn() + '</div><div class="list tl morec">' + r('board', 'board', 'Board') +
-      (st.owner ? r('team', 'team', 'Team') : '') + (st.guest ? '' : r('activity', 'activity', 'Activity') + r('agents', 'agents', 'Agents')) + (habOn() ? r('habits', 'habits', 'Habits' + LOCKIC.replace('style="', 'aria-label="Only you see this" style="margin-left:6px;opacity:.6;')) : '') + '</div>' +
+      (st.owner ? r('team', 'team', 'Team') : '') + (st.guest ? '' : r('activity', 'activity', 'Activity')) + (habOn() ? r('habits', 'habits', 'Habits' + LOCKIC.replace('style="', 'aria-label="Only you see this" style="margin-left:6px;opacity:.6;')) : '') + '</div>' +
       '<div class="list tl morec so"><div class="row mph" data-act="myphoto" role="button" tabindex="0">' + av(st.me, 'lg') +
         '<div class="g"><div class="t">Your photo</div></div>' +
         (S.photos[st.me] ? '<button class="rm" data-act="rmphoto">Remove</button>' : '<span class="chev">›</span>') + '</div>' + '</div>' +
       '<div class="mfoot"><span class="sign">Signed in as ' + esc(nameOf(st.me)) + '.</span>' + (st.guest ? '' : ' Opens, tasks and active minutes are counted.') +
-      ' Everything is saved only in this browser.</div>' + q + '</div>';
+      ' Everything is saved only in this browser. <button class="lnk" data-act="howto">How to use it</button></div>' + q + '</div>';
   }
 
   function lines(all, o) {
@@ -1188,8 +1119,6 @@
       c.width = c.height = 256; x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 256, 256);
       x.drawImage(img, (w - sd) / 2, (h - sd) / 2, sd, sd, 0, 0, 256, 256);
       URL.revokeObjectURL(url);
-      var bot = S.photoFor; S.photoFor = null;
-      if (bot) { op({ op: 'bot_photo_set', person: bot, data: c.toDataURL('image/jpeg', 0.85) }, function () { toast('Photo saved.'); loadAgents(); }); return; }
       op({ op: 'photo_set', data: c.toDataURL('image/jpeg', 0.85) }, function () { toast('Photo saved.'); });
     };
     img.onerror = function () { URL.revokeObjectURL(url); toast('That photo cannot be used. Pick a JPEG or PNG photo.'); render(); };
@@ -1315,7 +1244,7 @@
   }
 
   var PLACES = [['today', 'Today'], ['list', 'List'], ['blank', 'Blank'], ['projects', 'Projects'], ['more', 'More']];
-  var VIEWS = { today: viewToday, list: viewList, blank: viewBlank, more: viewMore, board: viewBoard, projects: viewProjects, project: viewProject, team: viewTeam, activity: viewActivity, habits: viewHabits, agents: viewAgents };
+  var VIEWS = { today: viewToday, list: viewList, blank: viewBlank, more: viewMore, board: viewBoard, projects: viewProjects, project: viewProject, team: viewTeam, activity: viewActivity, habits: viewHabits };
   function navA(p, on, cls) {
     return '<a data-go="' + p[0] + '"' + (cls || on ? ' class="' + (cls || '') + (on ? ' on' : '') + '"' : '') + (on ? ' aria-current="page"' : '') + '>' + IC[p[0]] + '<span>' + p[1] + '</span></a>';
   }
@@ -1379,7 +1308,7 @@
     var keepSin = document.activeElement && document.activeElement.id === 'sin';
     if (!blank) S.sq = false;
     var tabOn;
-    if (phone()) tabOn = (S.view === 'board' || S.view === 'team' || S.view === 'activity' || S.view === 'habits' || S.view === 'agents') ? 'more' : S.view === 'project' ? 'projects' : S.view;
+    if (phone()) tabOn = (S.view === 'board' || S.view === 'team' || S.view === 'activity' || S.view === 'habits') ? 'more' : S.view === 'project' ? 'projects' : S.view;
     else tabOn = S.view === 'project' ? 'projects' : S.view;
     var adds = S.view === 'today' || S.view === 'list' || S.view === 'project';
     if (!blank) body = topLine() + body;
@@ -1395,7 +1324,7 @@
       html = '<div class="desk"><div class="side"><div class="logo">Tasks</div>' +
         [['today', 'Today'], ['list', 'List'], ['blank', 'Blank'], ['projects', 'Projects']].map(function (p) { return navA(p, tabOn === p[0]); }).join('') +
         navA(['board', 'Board'], tabOn === 'board') +
-        (S.st.owner ? [['team', 'Team']] : []).concat(S.st.guest ? [] : [['activity', 'Activity'], ['agents', 'Agents']]).map(function (p) { return navA(p, tabOn === p[0]); }).join('') +
+        (S.st.owner ? [['team', 'Team']] : []).concat(S.st.guest ? [] : [['activity', 'Activity']].concat(habOn() ? [['habits', 'Habits']] : [])).map(function (p) { return navA(p, tabOn === p[0]); }).join('') +
         '<div class="bot"><div class="mrow"><button class="mepic" data-act="myphoto" aria-label="Change your photo" title="Change your photo">' + av(S.st.me) + '</button>' +
         '<div class="me">Signed in as ' + esc(nameOf(S.st.me)) + '</div>' + themeBtn() + '</div>' +
         '</div></div>' +
@@ -1447,7 +1376,6 @@
     if (view === 'board') loadMode();
     if (view === 'blank') loadNotes();
     if (view === 'activity') loadActivity();
-    if (view === 'agents') loadAgents();
     if (view === 'habits') habLoad();
     if (view === 'more') mqLoad();
     render();
@@ -1865,6 +1793,7 @@
     else if (act === 'kids') { S.open[id] = !S.open[id]; render(); }
     else if (act === 'indent') moveIn(id);
     else if (act === 'outdent') op({ op: 'outdent', id: id });
+    else if (act === 'howto') { if (window.TasksHowto) window.TasksHowto(); }
     else if (act === 'samples') { if (window.confirm('Bring back the sample data? Your own tasks here are deleted.')) { BE.startSample(); location.reload(); } }
     else if (act === 'wipe') { if (window.confirm('Start empty? The tasks, notes and habits here are deleted.')) { BE.startEmpty(); location.reload(); } }
     else if (act === 'sel') { if (S.cur !== id) { S.cur = id; S.add = false; render(); var pk = root.querySelector('.pick'); if (pk && phone()) pk.scrollIntoView({ block: 'nearest' }); var ed = root.querySelector('.ed'); if (ed && e.target.closest('.t')) { ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length); } } }
@@ -1874,10 +1803,6 @@
     else if (act === 'days') { S.days = +a.dataset.days; S.bmode = S.days === 7 ? 'week' : 'day'; S.bday = null; S.bend = null; S.brange = null; S.bsheet = false; S.win = null; S.board = null; S.pboard = null; S.bo = false; render(); loadMode(); }
     else if (act === 'bretry') { S.berr = null; render(); loadMode(); }
     else if (act === 'overdue') { S.bo = true; boardSub(); render(); }
-    else if (act === 'agpick') { S.agOn = a.dataset.p; render(); }
-    else if (act === 'agphoto') { S.photoFor = a.dataset.p; pickPhoto(); }
-    else if (act === 'agproof') toast(a.dataset.proof);
-    else if (act === 'agback') { var why = window.prompt('Back to Doing. Why?'); if (why && why.trim()) op({ op: 'agent_back', id: a.dataset.id, reason: why }, function () { toast('Back to Doing.'); loadAgents(); }); }
     else if (act === 'amode') { S.amode = a.dataset.m; S.act = null; render(); loadActivity(); }
     else if (act === 'bmode') {
       var m = a.dataset.m;

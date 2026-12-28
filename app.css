@@ -968,3 +968,13 @@ html,body{overscroll-behavior-y:contain}
 .local.demo span{flex:1 1 auto}
 .local.demo .lnk{display:inline-flex;align-items:center;min-height:44px;border:0;background:none;padding:0;color:inherit;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .desk .local.demo{padding-top:0}
+[data-act=howto]{border:0;background:none;padding:12px 0;color:inherit;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.btabscroll{padding-left:14px}
+.howto{position:fixed;z-index:50;left:16px;right:16px;bottom:calc(144px + env(safe-area-inset-bottom));max-width:360px;margin:0 auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px 18px 10px;box-shadow:var(--shadow)}
+.howto .hn{font-size:13px;color:var(--mute);margin-bottom:6px}
+.howto b{font-size:18px;font-weight:600}
+.howto p{font-size:15px;line-height:1.45;margin-top:4px}
+.howto .hr{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.howto button{min-height:44px;padding:0 14px;border:0;background:none;color:var(--mute);font:inherit;font-size:15px;cursor:pointer}
+.howto .hg{color:var(--ink);font-weight:600}
+@media (min-width:900px){.howto{left:auto;right:28px;bottom:28px;width:340px}}
