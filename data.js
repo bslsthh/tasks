@@ -11,7 +11,7 @@
   function startOf(day) { return Date.parse(day + 'T00:00:00Z') / 1000 - TZ; }
   function hhmm(ts) { return ts ? new Date((ts + TZ) * 1000).toISOString().slice(11, 16) : ''; }
   function no(msg) { var e = new Error(msg); e.refused = true; throw e; }
-  function extra() { return { sample: false, habits: [], marks: {}, act: {}, seen: {}, agents: [], photos: {}, quote: 0 }; }
+  function extra() { return { sample: false, habits: [], marks: {}, act: {}, seen: {}, photos: {}, quote: 0 }; }
 
   /* ---------- saving ---------- */
   function use(next) { Object.keys(db).forEach(function (k) { delete db[k]; }); Object.assign(db, next); }
@@ -106,19 +106,6 @@
       x.habits.push({ id: k + 1, name: n });
       week().forEach(function (d2, j) { if (d2 < day && (k + j) % 4 !== 3 || d2 === day && k < 2) x.marks[(k + 1) + '|' + d2] = 1; });
     });
-    /* Agents: AI helpers with their own list */
-    x.agents = [
-      { person: 'bot:writer', name: 'Writer', tasks: [
-        { id: 'a1', title: 'Draft the packing video captions', project: 'Videos', status: 'waiting', start: 5400, waited: 1500, proof: 'draft: captions, version 2', check: 'ok', note: 'Pick caption A or B.' },
-        { id: 'a2', title: 'Write the FAQ from customer questions', project: 'Website', status: 'doing', start: 2400 },
-        { id: 'a3', title: 'Shorten the return policy', project: 'Shop', status: 'done', start: 90000, proof: 'draft: return policy', check: 'ok' }] },
-      { person: 'bot:research', name: 'Research', tasks: [
-        { id: 'a4', title: 'Compare 5 box suppliers', project: 'Stock', status: 'doing', start: 4100 },
-        { id: 'a5', title: 'Find 10 packing video examples', project: 'Videos', status: 'todo' }] },
-      { person: 'bot:designer', name: 'Designer', tasks: [
-        { id: 'a6', title: 'Front page picture, 2 versions', project: 'Website', status: 'waiting', start: 7800, waited: 3000, proof: 'picture: front page, version 1', check: 'ok', note: 'Which one do you like?' },
-        { id: 'a7', title: 'Label for the new shelf', project: 'Stock', status: 'todo' }] }];
-    x.agents.forEach(function (l) { l.tasks.forEach(function (t) { if (t.start) t.start = t0 - t.start; }); });
     x.sample = true;
   }
 
@@ -166,16 +153,6 @@
     db.x.seen[ME] = now();
     var cut = addDays(d, -90); Object.keys(db.x.act).forEach(function (k) { if (k < cut) delete db.x.act[k]; });
     return { ok: true };
-  }
-  var LABEL = { todo: 'To do', doing: 'Doing', waiting: 'Waiting for you', done: 'Done' };
-  function agents() {
-    var t = now(), waiting = 0, lanes = db.x.agents.map(function (l) {
-      return { person: l.person, name: l.name, photo: (db.x.photos[l.person] || {}).data || null, tasks: l.tasks.map(function (k) {
-        if (k.status === 'waiting') waiting++;
-        return { id: k.id, title: k.title, project: k.project, status: k.status, label: LABEL[k.status], proof: k.proof || null, note: k.note || null, check: k.check || null,
-                 check_reason: k.check ? 'proof is there' : null, elapsed_s: k.start ? Math.round(t - k.start) : null, waited_s: k.waited || 0 }; }) };
-    });
-    return { lanes: lanes, waiting: waiting, owner: true, now: t };
   }
   function rank() {   /* the week goes from Sunday to Saturday; only tasks in a project count */
     var d = today(), sun = addDays(d, -weekday(d)), MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -235,8 +212,6 @@
     var r = { id: b.id };
     if (b.op === 'photo_set') photo(ME, b.data);
     else if (b.op === 'photo_remove') photo(ME, null);
-    else if (b.op === 'bot_photo_set') photo(String(b.person), b.data);
-    else if (b.op === 'agent_back') db.x.agents.forEach(function (l) { l.tasks.forEach(function (k) { if (k.id === b.id) { k.status = 'doing'; k.note = 'Sent back: ' + String(b.reason || '').slice(0, 200); k.proof = null; k.check = null; } }); });
     else r = E.op(ME, b);
     r.state = state();
     return r;
@@ -269,7 +244,6 @@
     habitsPost: function (b) { return run(function () { return habitsPost(b); }); },
     activity: function (from, to) { return run(function () { return activity(from, to); }); },
     ping: function (b) { return run(function () { return ping(b); }); },
-    agents: function () { return run(agents); },
     photos: function () { return run(function () { var o = {}; Object.keys(db.x.photos).forEach(function (p) { o[p] = db.x.photos[p].data; }); return { photos: o }; }); },
     quote: function () { return run(function () { var q = QUOTES[db.x.quote++ % QUOTES.length]; return { quote: { text: q[0], author: q[1] } }; }); }
   };
